@@ -20,10 +20,12 @@ const OUT_FILE = join(OUT_DIR, 'subsidies.json');
 const API_BASE = (process.env.JGRANTS_API_BASE || 'https://api.jgrants-portal.go.jp/exp/v1/public').replace(/\/$/, '');
 // 詳細はV2を使う（業種/利用目的/補助率/類型などが取れる）。V2のベースは v1→v2 に置換。
 const DETAIL_BASE = API_BASE.replace('/v1/', '/v2/');
-const KEYWORDS = (process.env.JGRANTS_KEYWORDS || '補助金')
+// 既定キーワード（環境変数 JGRANTS_KEYWORDS が無くてもフル取得できるようにする）
+const DEFAULT_KEYWORDS = '補助金,助成金,支援,給付金,奨励金,ものづくり,持続化,小規模事業者,IT導入,DX,デジタル,事業再構築,省エネ,脱炭素,環境,再エネ,設備投資,販路開拓,海外展開,輸出,創業,起業,スタートアップ,事業承継,人材,雇用,賃上げ,研究開発,新商品,観光,インバウンド,農業,食品,展示会,テレワーク,物価高騰,女性活躍,生産性向上,リスキリング,後継者';
+const KEYWORDS = (process.env.JGRANTS_KEYWORDS || DEFAULT_KEYWORDS)
   .split(',').map((s) => s.trim()).filter(Boolean);
 const ACCEPTANCE = process.env.JGRANTS_ACCEPTANCE === '0' ? '0' : '1';
-const MAX_PER_KEYWORD = Number(process.env.JGRANTS_MAX_PER_KEYWORD || 50);
+const MAX_PER_KEYWORD = Number(process.env.JGRANTS_MAX_PER_KEYWORD || 80);
 
 const SLEEP_MS = 250;          // API負荷軽減のための待機
 const RETRY = 3;

@@ -53,19 +53,21 @@ git push -u origin main
 
 5. 「Deploy」を押す → ビルド中にAPIから取得（数分）→ 公開URLが発行されます 🎉
 
-## STEP 3. Deploy Hook を作成（毎朝の更新トリガー）
+## STEP 3. Vercel トークンを発行
 
-1. Vercel のプロジェクト → **Settings → Git → Deploy Hooks**
-2. 任意の名前（例 `daily`）とブランチ `main` を指定して「Create Hook」
-3. 生成された **URL をコピー**（`https://api.vercel.com/v1/integrations/deploy/...`）
+1. https://vercel.com/account/tokens を開く
+2. 「Create Token」→ 名前（例 `github-actions`）・スコープ（Full / 該当チーム）・有効期限（No Expiration 推奨）
+3. 生成された **トークン文字列をコピー**（この画面でしか見られないので注意）
 
-## STEP 4. GitHub に Hook URL を登録
+## STEP 4. GitHub にトークンを登録
 
 1. GitHubリポジトリ → **Settings → Secrets and variables → Actions → New repository secret**
-2. Name: `VERCEL_DEPLOY_HOOK` / Secret: STEP 3 でコピーしたURL
+2. Name: `VERCEL_TOKEN` / Secret: STEP 3 でコピーしたトークン
 3. 保存
 
-これで完了です。`.github/workflows/daily-update.yml` が毎朝9時(JST)に自動実行されます。
+これで完了です。`.github/workflows/daily-update.yml` が毎朝9時(JST)に自動実行され、
+JグランツAPIから最新取得→Vercel本番デプロイまで自動で回ります。
+（org/project ID はワークフローに直書き済み・機密ではありません）
 
 ---
 
