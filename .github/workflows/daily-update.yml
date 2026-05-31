@@ -1,0 +1,26 @@
+name: Daily data refresh
+
+# 毎朝9時(JST)にVercelの再ビルドを起動して補助金データを最新化する。
+#   - schedule: 0 0 * * * は UTC 0:00 ＝ JST 9:00
+#   - workflow_dispatch: GitHubのActions画面から手動で「今すぐ更新」も可能
+# 事前準備: リポジトリの Settings → Secrets and variables → Actions に
+#           VERCEL_DEPLOY_HOOK（VercelのDeploy HookのURL）を登録しておく。
+
+on:
+  schedule:
+    - cron: '0 0 * * *'
+  workflow_dispatch: {}
+
+jobs:
+  trigger-rebuild:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger Vercel Deploy Hook
+        run: |
+          if [ -z "${{ secrets.VERCEL_DEPLOY_HOOK }}" ]; then
+            echo "::error::Secret VERCEL_DEPLOY_HOOK が未設定です。"
+            exit 1
+          fi
+          echo "Vercelの再ビルドを起動します..."
+          curl -fsS -X POST "${{ secrets.VERCEL_DEPLOY_HOOK }}"
+          echo "完了。Vercelがビルド中（npm run build でAPI最新取得→公開）。"

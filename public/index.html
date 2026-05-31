@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>補助金診断｜あなたの会社が使える補助金を3分でチェック</title>
+<meta name="description" content="自社の情報を入力するだけで、対象になりそうな補助金をその場で診断。補助上限額・補助率・締切など公募要領の重要項目をまとめてチェックできます。" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+<!-- ===== ヘッダー ===== -->
+<header class="site-header">
+  <div class="container header-inner">
+    <a class="brand" href="/" aria-label="Pollock"><img class="brand-logo" src="./logo.png" alt="Pollock" /></a>
+    <a class="header-line" id="headerLine" href="#" target="_blank" rel="noopener" hidden>LINEで相談</a>
+  </div>
+</header>
+
+<!-- ===== ヒーロー ===== -->
+<section class="hero">
+  <div class="container">
+    <p class="hero-eyebrow">3分・無料・登録不要</p>
+    <h1 class="hero-title">あなたの会社が使える<br><span>補助金</span>を、その場で診断。</h1>
+    <p class="hero-lead">自社の情報を入力するだけ。対象になりそうな補助金と、<strong>補助上限額・補助率・締切</strong>など公募要領の重要項目をまとめてお見せします。</p>
+    <a href="#form" class="btn btn-primary btn-lg">無料で診断をはじめる</a>
+    <p class="hero-note" id="dataNote">最新の公募データをもとに診断します。</p>
+  </div>
+</section>
+
+<!-- ===== 入力フォーム ===== -->
+<main class="container">
+  <section id="form" class="card form-card">
+    <h2 class="section-title"><span class="num">1</span>自社の情報を入力</h2>
+    <form id="diagnoseForm" novalidate>
+      <p class="form-step-note"><span class="step-badge">STEP 1</span> 会社の基本情報（必須）</p>
+      <div class="grid">
+        <div class="field">
+          <label for="pref">所在地（都道府県）<span class="req">必須</span></label>
+          <select id="pref" name="pref" required>
+            <option value="">選択してください</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="industry">業種<span class="req">必須</span></label>
+          <select id="industry" name="industry" required>
+            <option value="">選択してください</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="employees">従業員数（人）<span class="req">必須</span></label>
+          <input type="number" id="employees" name="employees" min="0" max="100000" step="1" placeholder="例：8" required />
+        </div>
+
+        <div class="field">
+          <label for="orgType">事業形態</label>
+          <select id="orgType" name="orgType">
+            <option value="">選択してください（任意）</option>
+            <option value="個人事業主">個人事業主</option>
+            <option value="法人（中小企業）">法人（中小企業）</option>
+            <option value="法人（小規模事業者）">法人（小規模事業者）</option>
+            <option value="法人（中堅・大企業）">法人（中堅・大企業）</option>
+            <option value="創業前・これから起業">創業前・これから起業</option>
+            <option value="NPO・組合・その他">NPO・組合・その他</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="capital">資本金（任意・万円）</label>
+          <input type="number" id="capital" name="capital" min="0" step="1" placeholder="例：300" />
+        </div>
+
+        <div class="field">
+          <label for="stage">事業ステージ</label>
+          <select id="stage" name="stage">
+            <option value="">選択してください（任意）</option>
+            <option value="pre">これから創業・起業する</option>
+            <option value="young">創業5年以内</option>
+            <option value="existing">既存事業（5年超）</option>
+          </select>
+        </div>
+      </div>
+
+      <p class="form-step-note"><span class="step-badge">STEP 2</span> やりたいこと・条件（任意・精度が上がります）</p>
+
+      <div class="field">
+        <label for="keyword">フリーワード検索 <span class="opt">おすすめ</span></label>
+        <input type="text" id="keyword" name="keyword" placeholder="例：ホームページ 制作　設備　EC　展示会　など（スペース区切りで複数可）" />
+        <small class="hint">やりたいこと・買いたいもの・取り組みを自由に入力すると、補助金の本文まで検索して関連度の高い順に並べます。</small>
+      </div>
+
+      <fieldset class="field purposes">
+        <legend>目的（あてはまるものを選択／複数可）</legend>
+        <div id="purposeList" class="chips"></div>
+      </fieldset>
+
+      <div class="grid">
+        <div class="field">
+          <label for="minAmount">希望する補助上限額</label>
+          <select id="minAmount" name="minAmount">
+            <option value="0">こだわらない</option>
+            <option value="500000">50万円以上</option>
+            <option value="1000000">100万円以上</option>
+            <option value="3000000">300万円以上</option>
+            <option value="5000000">500万円以上</option>
+            <option value="10000000">1,000万円以上</option>
+            <option value="50000000">5,000万円以上</option>
+          </select>
+        </div>
+        <div class="field toggle-field">
+          <label class="switch">
+            <input type="checkbox" id="includeClosed" name="includeClosed" />
+            <span>受付終了・受付なしの補助金も結果に含める</span>
+          </label>
+          <small class="hint">通常はオフ（申請できるものだけ表示）でOKです。</small>
+        </div>
+      </div>
+
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary btn-lg" id="diagnoseBtn">この条件で診断する</button>
+        <button type="reset" class="btn btn-ghost" id="resetBtn">クリア</button>
+      </div>
+    </form>
+  </section>
+
+  <!-- ===== 結果 ===== -->
+  <section id="results" class="results" hidden>
+    <div class="results-head">
+      <h2 class="section-title"><span class="num">2</span>診断結果</h2>
+      <p id="resultSummary" class="result-summary"></p>
+    </div>
+
+    <div id="resultList" class="result-list"></div>
+
+    <!-- CTA -->
+    <section class="cta card" id="ctaCard">
+      <h3 class="cta-title">気になる補助金が見つかりましたか？</h3>
+      <p class="cta-lead" id="ctaNote">診断結果をPDFで保存し、公式LINEからお送りください。専門家が無料で詳しくご案内します。</p>
+      <div class="cta-actions">
+        <button class="btn btn-pdf" id="pdfBtn">📄 診断結果をPDFで保存</button>
+        <a class="btn btn-line" id="lineBtn" href="#" target="_blank" rel="noopener">LINEで無料相談する</a>
+      </div>
+      <p class="cta-flow">① PDFを保存 → ② 公式LINEを追加 → ③ PDFを送って相談</p>
+    </section>
+  </section>
+
+  <!-- 該当なし -->
+  <section id="noResults" class="card no-results" hidden>
+    <h2 class="section-title"><span class="num">2</span>診断結果</h2>
+    <p>入力条件に合致する補助金が、現在のデータでは見つかりませんでした。</p>
+    <p class="muted">条件をゆるめる（業種を変える・目的の選択を減らす）と見つかる場合があります。お急ぎの方は公式LINEからご相談ください。</p>
+    <a class="btn btn-line" id="lineBtnNo" href="#" target="_blank" rel="noopener">LINEで相談する</a>
+  </section>
+</main>
+
+<!-- ===== フッター ===== -->
+<footer class="site-footer">
+  <div class="container">
+    <p class="foot-source" id="footSource"></p>
+    <p class="foot-disclaimer">※本診断は公開データに基づく簡易判定です。実際の申請可否・要件は各補助金の公募要領および事務局の最終判断によります。最新情報は必ず公式ページでご確認ください。</p>
+    <p class="foot-copy" id="footCopy"></p>
+  </div>
+</footer>
+
+<!-- PDF生成用の隠しレポート領域 -->
+<div id="report" class="report" aria-hidden="true"></div>
+
+<!-- ローディング -->
+<div id="overlay" class="overlay" hidden><div class="spinner"></div><p id="overlayText">読み込み中…</p></div>
+
+<!-- 外部ライブラリ（PDF生成） -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" defer></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
+<script src="./app.js" defer></script>
+</body>
+</html>

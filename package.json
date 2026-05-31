@@ -1,0 +1,14 @@
+{
+  "name": "hojokin-shindan",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "補助金診断ツール（静的サイト + JグランツAPI焼き込み）",
+  "scripts": {
+    "fetch": "node --env-file-if-exists=.env scripts/fetch-subsidies.mjs",
+    "config": "node --env-file-if-exists=.env scripts/gen-config.mjs",
+    "build": "node --env-file-if-exists=.env scripts/fetch-subsidies.mjs && node --env-file-if-exists=.env scripts/gen-config.mjs",
+    "dev": "node scripts/serve.mjs",
+    "start": "node scripts/serve.mjs"
+  }
+}
