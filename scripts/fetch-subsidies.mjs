@@ -25,7 +25,16 @@ const DEFAULT_KEYWORDS = '補助金,助成金,支援,給付金,奨励金,もの�
 const KEYWORDS = (process.env.JGRANTS_KEYWORDS || DEFAULT_KEYWORDS)
   .split(',').map((s) => s.trim()).filter(Boolean);
 const ACCEPTANCE = process.env.JGRANTS_ACCEPTANCE === '0' ? '0' : '1';
-const MAX_PER_KEYWORD = Number(process.env.JGRANTS_MAX_PER_KEYWORD || 80);
+// 取得上限：未指定 or 0 で「上限なし（網羅優先）」。数値を入れるとその件数で頭打ち。
+const MAX_PER_KEYWORD = Number(process.env.JGRANTS_MAX_PER_KEYWORD) > 0
+  ? Number(process.env.JGRANTS_MAX_PER_KEYWORD)
+  : Infinity;
+// 補助対象地域フィルタ（APIの target_area_search 列挙値）。
+// 既定は一都三県＋それを包含する広域（関東・甲信越地方）＋全国。
+// 地域 × キーワードで総当たりし、一都三県の事業者が使える補助金を網羅する。
+const DEFAULT_TARGET_AREAS = '全国,関東・甲信越地方,東京都,神奈川県,埼玉県,千葉県';
+const TARGET_AREAS = (process.env.JGRANTS_TARGET_AREAS || DEFAULT_TARGET_AREAS)
+  .split(',').map((s) => s.trim()).filter(Boolean);
 
 const SLEEP_MS = 250;          // API負荷軽減のための待機
 const RETRY = 3;
@@ -48,18 +57,20 @@ async function getJSON(url, attempt = 1) {
   }
 }
 
-// 一覧API：キーワードでIDを集める
-async function fetchListIds(keyword) {
+// 一覧API：キーワード（＋補助対象地域）でIDを集める
+async function fetchListIds(keyword, area) {
   const params = new URLSearchParams({
     keyword,
     sort: 'acceptance_end_datetime',
     order: 'ASC',
     acceptance: ACCEPTANCE,
   });
+  if (area) params.set('target_area_search', area);
   const url = `${API_BASE}/subsidies?${params.toString()}`;
   const json = await getJSON(url);
   const list = Array.isArray(json?.result) ? json.result : [];
-  return list.slice(0, MAX_PER_KEYWORD).map((item) => ({
+  const limited = Number.isFinite(MAX_PER_KEYWORD) ? list.slice(0, MAX_PER_KEYWORD) : list;
+  return limited.map((item) => ({
     id: item.id,
     // 一覧時点で取れる素材も拾っておく（詳細が取れなかった時のフォールバック）
     fallback: {
@@ -167,28 +178,31 @@ async function main() {
   console.log('=== 補助金データ取得開始 ===');
   console.log(`API_BASE     : ${API_BASE}`);
   console.log(`DETAIL_BASE  : ${DETAIL_BASE}`);
-  console.log(`KEYWORDS     : ${KEYWORDS.join(', ')}`);
+  console.log(`KEYWORDS     : ${KEYWORDS.length}語（${KEYWORDS.join(', ')}）`);
+  console.log(`TARGET_AREAS : ${TARGET_AREAS.join(', ')}`);
   console.log(`ACCEPTANCE   : ${ACCEPTANCE}（1=受付中のみ）`);
-  console.log(`MAX/keyword  : ${MAX_PER_KEYWORD}`);
+  console.log(`MAX/keyword  : ${Number.isFinite(MAX_PER_KEYWORD) ? MAX_PER_KEYWORD : '上限なし（網羅優先）'}`);
   console.log('');
 
-  // 1) ID集約（重複除去）
+  // 1) ID集約（補助対象地域 × キーワードで総当たり・重複除去）
   const idMap = new Map();
-  for (const kw of KEYWORDS) {
-    try {
-      const items = await fetchListIds(kw);
-      let added = 0;
-      for (const it of items) {
-        if (it.id && !idMap.has(it.id)) {
-          idMap.set(it.id, it.fallback);
-          added++;
+  for (const area of TARGET_AREAS) {
+    let areaAdded = 0;
+    for (const kw of KEYWORDS) {
+      try {
+        const items = await fetchListIds(kw, area);
+        for (const it of items) {
+          if (it.id && !idMap.has(it.id)) {
+            idMap.set(it.id, it.fallback);
+            areaAdded++;
+          }
         }
+      } catch (err) {
+        console.warn(`  [一覧] ${area}×"${kw}" 取得失敗: ${err.message}`);
       }
-      console.log(`  [一覧] "${kw}" → ${items.length}件取得 / 新規${added}件`);
-    } catch (err) {
-      console.warn(`  [一覧] "${kw}" 取得失敗: ${err.message}`);
+      await sleep(SLEEP_MS);
     }
-    await sleep(SLEEP_MS);
+    console.log(`  [一覧] ${area} → 新規${areaAdded}件（累計ユニーク${idMap.size}件）`);
   }
   const ids = [...idMap.keys()];
   console.log(`\nユニーク補助金ID: ${ids.length}件\n`);
