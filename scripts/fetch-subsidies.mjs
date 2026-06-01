@@ -21,7 +21,7 @@ const API_BASE = (process.env.JGRANTS_API_BASE || 'https://api.jgrants-portal.go
 // 詳細はV2を使う（業種/利用目的/補助率/類型などが取れる）。V2のベースは v1→v2 に置換。
 const DETAIL_BASE = API_BASE.replace('/v1/', '/v2/');
 // 既定キーワード（環境変数 JGRANTS_KEYWORDS が無くてもフル取得できるようにする）
-const DEFAULT_KEYWORDS = '補助金,助成金,支援,給付金,奨励金,ものづくり,持続化,小規模事業者,IT導入,DX,デジタル,事業再構築,省エネ,脱炭素,環境,再エネ,設備投資,販路開拓,海外展開,輸出,創業,起業,スタートアップ,事業承継,人材,雇用,賃上げ,研究開発,新商品,観光,インバウンド,農業,食品,展示会,テレワーク,物価高騰,女性活躍,生産性向上,リスキリング,後継者';
+const DEFAULT_KEYWORDS = '補助金,助成金,支援,給付金,奨励金,ものづくり,持続化,小規模事業者,IT導入,DX,デジタル,事業再構築,省エネ,脱炭素,環境,再エネ,設備投資,販路開拓,海外展開,輸出,創業,起業,スタートアップ,事業承継,人材,雇用,賃上げ,研究開発,新商品,観光,インバウンド,農業,食品,展示会,テレワーク,物価高騰,女性活躍,生産性向上,リスキリング,後継者,オンライン,店舗,商店街,飲食,宿泊,ホームページ,広告,知的財産,特許,認証,品質,安全,福祉,医療,子育て,まちづくり,地域';
 const KEYWORDS = (process.env.JGRANTS_KEYWORDS || DEFAULT_KEYWORDS)
   .split(',').map((s) => s.trim()).filter(Boolean);
 const ACCEPTANCE = process.env.JGRANTS_ACCEPTANCE === '0' ? '0' : '1';
@@ -30,9 +30,9 @@ const MAX_PER_KEYWORD = Number(process.env.JGRANTS_MAX_PER_KEYWORD) > 0
   ? Number(process.env.JGRANTS_MAX_PER_KEYWORD)
   : Infinity;
 // 補助対象地域フィルタ（APIの target_area_search 列挙値）。
-// 既定は一都三県＋それを包含する広域（関東・甲信越地方）＋全国。
-// 地域 × キーワードで総当たりし、一都三県の事業者が使える補助金を網羅する。
-const DEFAULT_TARGET_AREAS = '全国,関東・甲信越地方,東京都,神奈川県,埼玉県,千葉県';
+// 既定は全国＋一都三県（＋関東広域）＋関西2府4県（＋近畿広域）。
+// 地域 × キーワードで総当たりし、首都圏・関西圏の事業者が使える補助金を網羅する。
+const DEFAULT_TARGET_AREAS = '全国,関東・甲信越地方,東京都,神奈川県,埼玉県,千葉県,近畿地方,大阪府,京都府,兵庫県,奈良県,滋賀県,和歌山県';
 const TARGET_AREAS = (process.env.JGRANTS_TARGET_AREAS || DEFAULT_TARGET_AREAS)
   .split(',').map((s) => s.trim()).filter(Boolean);
 

@@ -55,6 +55,60 @@ const STAGE_KEYWORDS = {
   existing: [],
 };
 
+// フリーワードの類義語展開。
+// 利用者が日常語（EC・HP等）で入力しても、Jグランツの公募要領で実際に使われる
+// 表現（販路開拓・電子商取引など）に内部展開して検索ヒットさせる。
+// キーは正規化（小文字・半角）後の語と一致させること。
+// 値は「その語と一緒に探すと精度が上がる、公募要領で実際に使われる表現」。
+// 「オンライン」「デジタル」など広すぎる語はノイズ源になるので意図的に入れない。
+const SYNONYMS = {
+  'ec': ['販路開拓', '電子商取引', '通信販売', 'ネット販売', 'ネットショップ'],
+  'ecサイト': ['販路開拓', '電子商取引', '通信販売', 'ネットショップ'],
+  '越境ec': ['海外展開', '輸出', '販路開拓', '電子商取引'],
+  'ネットショップ': ['販路開拓', '電子商取引', '通信販売', 'ネット販売'],
+  '通販': ['販路開拓', '電子商取引', '通信販売'],
+  'オンラインショップ': ['販路開拓', '電子商取引', '通信販売', 'ネットショップ'],
+  'ネット販売': ['販路開拓', '電子商取引', '通信販売'],
+  'hp': ['ホームページ', 'web', 'ウェブサイト'],
+  'ホームページ': ['ホームページ', 'web', 'ウェブサイト'],
+  'ウェブサイト': ['ホームページ', 'web', 'ウェブサイト'],
+  'web': ['ホームページ', 'web', 'ウェブサイト'],
+  'キャッシュレス': ['キャッシュレス', '決済'],
+  '集客': ['販路開拓', '広告', 'プロモーション'],
+  'sns': ['広告', 'プロモーション', 'マーケティング'],
+  '販促': ['販路開拓', '広告', 'プロモーション'],
+  'アプリ': ['アプリ', 'システム', 'it導入'],
+  'インボイス': ['インボイス', '会計', '電子帳簿'],
+};
+
+// 入力語を類義語込みに展開（正規化済みの配列を返す・重複除去）
+function expandWords(words) {
+  const out = new Set();
+  for (const w of words) {
+    out.add(w);
+    const syns = SYNONYMS[w];
+    if (syns) for (const s of syns) out.add(normalize(s));
+  }
+  return [...out];
+}
+
+// 語が本文に含まれるか判定。
+// 英数字だけの短い語（ec, web 等）を単純 includes すると、英文中の
+// "recycle"→ec、"website"→web のように誤爆する。英字語は前後が英数字でない
+// 「単語境界」でのみ一致とみなす（日本語語はそのまま includes）。
+const ASCII_WORD_RE = new Map();
+function matchInText(text, w) {
+  if (/^[a-z0-9]+$/.test(w)) {
+    let re = ASCII_WORD_RE.get(w);
+    if (!re) {
+      re = new RegExp('(^|[^a-z0-9])' + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '([^a-z0-9]|$)');
+      ASCII_WORD_RE.set(w, re);
+    }
+    return re.test(text);
+  }
+  return text.includes(w);
+}
+
 // 表示する最大件数（スコア上位）
 const MAX_DISPLAY = 30;
 
@@ -107,8 +161,14 @@ function highlight(text, words) {
   let html = esc(text);
   for (const w of (words || [])) {
     if (!w || w.length < 2) continue;
-    const re = new RegExp(w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi');
-    html = html.replace(re, (m) => `<mark>${m}</mark>`);
+    const esc2 = w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    // 英数字だけの語は単語境界でのみ強調（英文中の部分一致を避ける）
+    const re = /^[a-z0-9]+$/.test(w)
+      ? new RegExp('(^|[^a-zA-Z0-9])(' + esc2 + ')(?![a-zA-Z0-9])', 'gi')
+      : new RegExp(esc2, 'gi');
+    html = /^[a-z0-9]+$/.test(w)
+      ? html.replace(re, (m, p1, p2) => `${p1}<mark>${p2}</mark>`)
+      : html.replace(re, (m) => `<mark>${m}</mark>`);
   }
   return html;
 }
@@ -148,7 +208,10 @@ function industryLabel(arr) {
 // 候補が減りすぎないようにする。フリーワード/上限額は指定された時だけ絞り込みに使う。
 function diagnose(input) {
   const region = PREF_TO_REGION[input.pref];
-  const words = normalize(input.keyword).split(/[\s　,、]+/).filter((w) => w.length >= 2);
+  // 入力語ごとに「本人の語＋類義語」のグループを作る。
+  // 1グループ内のどれかが本文にヒットすれば、その入力語は一致とみなす。
+  const rawWords = normalize(input.keyword).split(/[\s　,、]+/).filter((w) => w.length >= 2);
+  const wordGroups = rawWords.map((w) => expandWords([w]));
   const stageWords = STAGE_KEYWORDS[input.stage] || [];
   let eligibleCount = 0;
   const results = [];
@@ -179,15 +242,19 @@ function diagnose(input) {
     eligibleCount++;
 
     // --- フリーワード（指定時のみ絞り込み＋スコア）---
+    // 各入力語グループ（本人の語＋類義語）のうち、1語でも本文にあれば1ヒット。
     let wordHits = 0;
-    if (words.length) {
+    if (wordGroups.length) {
       const text = searchTextOf(s);
-      wordHits = words.filter((w) => text.includes(w)).length;
+      wordHits = wordGroups.filter((group) => group.some((w) => matchInText(text, w))).length;
       if (wordHits === 0) continue; // 入力語に一つもヒットしないものは除外
     }
 
-    // --- 目的（ソフト：スコア）---
+    // --- 目的 ---
+    // 既定はソフト（スコア加点）。purposeOnly が ON のときだけハードフィルタ化して、
+    // 選んだ目的に合致しない補助金（≒利用者に無縁なもの）を画面から除外する。
     const overlap = input.purposes.filter((p) => (s.usePurpose || []).includes(p));
+    if (input.purposeOnly && input.purposes.length && overlap.length === 0) continue;
 
     // --- ステージ（ソフト：本文にステージ語が含まれれば加点）---
     let stageHit = 0;
@@ -385,7 +452,7 @@ function buildReportHTML(results, input) {
       <strong>診断条件：</strong>
       所在地：${esc(input.pref)}／業種：${esc(input.industry)}／従業員数：${esc(input.employees)}名${input.orgType ? `／事業形態：${esc(input.orgType)}` : ''}${input.capital ? `／資本金：${esc(input.capital)}万円` : ''}${input.stage ? `／ステージ：${esc(STAGE_LABEL[input.stage] || '')}` : ''}<br>
       ${input.keyword ? `フリーワード：${esc(input.keyword)}<br>` : ''}
-      目的：${esc(input.purposes.join('、') || '指定なし')}${input.minAmount ? `／希望上限額：${yen(input.minAmount)}以上` : ''}
+      目的：${esc(input.purposes.join('、') || '指定なし')}${input.purposeOnly && input.purposes.length ? '（目的で絞り込み）' : ''}${input.minAmount ? `／希望上限額：${yen(input.minAmount)}以上` : ''}
     </div>
     <p class="r-count">対象になりそうな補助金：<strong>${results.length}件</strong></p>
     ${rows}
@@ -409,6 +476,16 @@ function renderPurposeChips() {
       <input type="checkbox" name="purpose" value="${esc(p)}" />
       <span>${esc(p)}</span>
     </label>`).join('');
+
+  // 目的を1つ以上選んだときだけ「目的で絞り込む」トグルを表示する
+  const wrap = $('#purposeOnlyWrap');
+  const sync = () => {
+    const any = $$('input[name="purpose"]:checked').length > 0;
+    wrap.hidden = !any;
+    if (!any) $('#purposeOnly').checked = false;
+  };
+  $('#purposeList').addEventListener('change', sync);
+  sync();
 }
 
 function applyConfig() {
@@ -464,8 +541,11 @@ async function init() {
       keyword: $('#keyword').value.trim(),
       minAmount: Number($('#minAmount').value) || 0,
       includeClosed: $('#includeClosed').checked,
+      purposeOnly: $('#purposeOnly').checked,
     };
-    RAW_WORDS = lastInput.keyword.split(/[\s　,、]+/).filter((w) => w.length >= 2);
+    // ハイライト対象は入力語＋類義語（例：「EC」で引くと本文の「販路開拓」も光る）
+    const baseWords = lastInput.keyword.split(/[\s　,、]+/).filter((w) => w.length >= 2);
+    RAW_WORDS = expandWords(baseWords.map(normalize));
     const { results } = diagnose(lastInput);
     lastResult = results.slice(0, MAX_DISPLAY); // PDFは表示分（上位）に合わせる
     renderResults(results, lastInput);

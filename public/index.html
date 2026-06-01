@@ -90,12 +90,16 @@
       <div class="field">
         <label for="keyword">フリーワード検索 <span class="opt">おすすめ</span></label>
         <input type="text" id="keyword" name="keyword" placeholder="例：ホームページ 制作　設備　EC　展示会　など（スペース区切りで複数可）" />
-        <small class="hint">やりたいこと・買いたいもの・取り組みを自由に入力すると、補助金の本文まで検索して関連度の高い順に並べます。</small>
+        <small class="hint">やりたいこと・買いたいもの・取り組みを自由に入力すると、補助金の本文まで検索して関連度の高い順に並べます。「EC」「ネットショップ」などは、関連する補助金（販路開拓・電子商取引など）も自動でお探しします。</small>
       </div>
 
       <fieldset class="field purposes">
         <legend>目的（あてはまるものを選択／複数可）</legend>
         <div id="purposeList" class="chips"></div>
+        <label class="switch switch-inline" id="purposeOnlyWrap" hidden>
+          <input type="checkbox" id="purposeOnly" name="purposeOnly" />
+          <span>選んだ目的に合う補助金だけ表示する（チェックを外すと関連度順で幅広く表示）</span>
+        </label>
       </fieldset>
 
       <div class="grid">

@@ -200,6 +200,7 @@ input[type=text]:focus { outline: none; border-color: var(--primary); background
 .toggle-field { justify-content: center; }
 .switch { display: flex; align-items: center; gap: 10px; cursor: pointer; font-weight: 500 !important; font-size: 14px; }
 .switch input { width: 20px; height: 20px; accent-color: var(--primary); flex: none; }
+.switch-inline { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--outline-variant); font-size: 13.5px; }
 .result-more { display: inline-block; font-size: 13px; color: var(--on-surface-variant); margin-left: 6px; }
 
 /* ===== results ===== */
